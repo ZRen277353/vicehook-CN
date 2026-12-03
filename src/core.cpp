@@ -20,6 +20,7 @@
 
 #include "MinHook.h"
 #include "core.h"
+#include "config_cn.h"
 #include "../sdk/inc/main.h"
 
 namespace {
@@ -113,7 +114,7 @@ uint8_t* findGameImage() {
     for (DWORD i = 0; i < std::min<DWORD>(need / sizeof(HMODULE), 1024); i++) {
         wchar_t name[MAX_PATH];
         if (!GetModuleBaseNameW(GetCurrentProcess(), mods[i], name, MAX_PATH)) continue;
-        if (_wcsnicmp(name, L"victory-image-", 14) != 0) continue;
+        if (_wcsnicmp(name, L"victory-image-", 14) != 0 && _wcsnicmp(name, L"darner-image-", 13) != 0) continue;
         DWORD size = ntOf(reinterpret_cast<uint8_t*>(mods[i]))->OptionalHeader.SizeOfImage;
         if (size > bestSize) best = reinterpret_cast<uint8_t*>(mods[i]), bestSize = size;
     }
@@ -227,6 +228,8 @@ bool gameHasFocus() {
 }
 
 void pollKeyboard() {
+    static const int consoleKey = vicecn::key(L"Console", VK_OEM_3);
+    static const int reloadKey = vicecn::key(L"Reload", VK_INSERT);
     std::vector<KeyboardHandler> hs;
     {
         std::lock_guard<std::mutex> lock(g_kbLock);
@@ -249,8 +252,8 @@ void pollKeyboard() {
         if (down == (g_keyWas[vk] != 0)) continue;
         g_keyWas[vk] = down;
         // ViceHook's own keys: ` (left of 1) opens the console, Insert reloads the plugins.
-        if (down && vk == VK_OEM_3) { consoleToggle(); continue; }
-        if (down && vk == VK_INSERT) { requestReload(); continue; }
+        if (down && vk == consoleKey) { consoleToggle(); continue; }
+        if (down && vk == reloadKey) { requestReload(); continue; }
         if (consoleOpen()) {
             if (down) consoleKey(vk);
             continue;
@@ -611,7 +614,7 @@ DWORD WINAPI start(void*) {
     }
     AddDllDirectory(g_dir.c_str());
     loadPlugins();
-    vhLog("ready: ` opens the console, Insert reloads the plugins");
+    vhLog(u8"ViceHook 中文版已就绪：控制台键 %d，重新加载键 %d；配置使用启动器根目录 ViceHook.ini", vicecn::key(L"Console", VK_OEM_3), vicecn::key(L"Reload", VK_INSERT));
     return 0;
 }
 

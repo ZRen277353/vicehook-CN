@@ -360,18 +360,18 @@ DWORD engineCall(size_t rva, void* a, void* b) {
 }
 
 void pin(const std::vector<std::string>& t) {
-    if (getGameVersion() != kPinBuild) return print("pin only knows build 1.0.2.1", kErr);
+    if (getGameVersion() != kPinBuild) return print(u8"pin 仅支持游戏版本 1.0.2.1", kErr);
     uint64_t obj = 0, two[2];
     if (t.size() < 2 || !(parseInt(t[1], obj) || (t[1][0] == '$' && lookup(t[1], 'a', two) && (obj = two[0], true))) ||
         !readable(obj))
         return print("pin 0x<object>|$n  (a task object a native returned)", kErr);
     int k = 0;
     while (k < 8 && static_cast<uint32_t>(g_pins[k][0])) k++;
-    if (k == 8) return print("all 8 pins are in use: unpin one", kErr);
+    if (k == 8) return print(u8"8个保留槽位已用完，请先 unpin 释放一个", kErr);
     memset(g_pins[k], 0, sizeof(g_pins[k]));
     char b[128];
     if (DWORD f = engineCall(kPinRva, g_pins[k], reinterpret_cast<void*>(obj))) {
-        snprintf(b, sizeof(b), "pin faulted (0x%08X)", static_cast<unsigned>(f));
+        snprintf(b, sizeof(b), u8"pin 发生异常（0x%08X）", static_cast<unsigned>(f));
         return print(b, kErr);
     }
     g_pinned[k] = obj;
@@ -391,16 +391,16 @@ void unpin(const std::vector<std::string>& t) {
                          static_cast<uint32_t>(g_pins[i][0]));
                 print(b), n++;
             }
-        return print(n ? "unpin N releases one" : "nothing pinned", kDim);
+        return print(n ? u8"unpin N 释放对应槽位" : u8"没有保留的对象", kDim);
     }
     if (!parseInt(t[1], k) || k > 7 || !static_cast<uint32_t>(g_pins[k][0])) return print("no pin " + t[1], kErr);
     if (DWORD f = engineCall(kUnpinRva, g_pins[k], nullptr)) {
         char b[64];
-        snprintf(b, sizeof(b), "unpin faulted (0x%08X)", static_cast<unsigned>(f));
+        snprintf(b, sizeof(b), u8"unpin 发生异常（0x%08X）", static_cast<unsigned>(f));
         return print(b, kErr);
     }
     g_pins[k][0] = 0;
-    print("released pin " + std::to_string(k), kOk);
+    print(u8"已释放槽位 " + std::to_string(k), kOk);
 }
 
 // The calling script program, as the task builder (0x192D3C0) finds it: [[gs:0x58][0] + 0x1478]->vtbl[4]().
@@ -474,7 +474,7 @@ void spawn(const std::vector<std::string>& t) {
         !(parseInt(t[2], key) || (t[2][0] == '$' && lookup(t[2], 'a', two) && (key = two[0], true))))
         return print("spawn object|vehicle|ped 0x<model key>|$n   (GET_ENTITY_MODEL veh gives a key)", kErr);
     uint64_t me[2];
-    if (!lookup("me", 'e', me)) return print("no player", kErr);
+    if (!lookup("me", 'e', me)) return print(u8"当前没有玩家对象", kErr);
     Entity ped{me[0], me[1]};
     Vector3 p = vh::invoke<Vector3>(idOf("GET_ENTITY_COORDS"), ped, FALSE);
     float h = vh::invoke<float>(idOf("GET_ENTITY_HEADING"), ped) * 3.14159265f / 180.0f;
@@ -482,7 +482,7 @@ void spawn(const std::vector<std::string>& t) {
     Entity e;
     float deg = h * 180.0f / 3.14159265f;
     BOOL ok = kind == "VEHICLE" ? spawnVehicle(key, p, deg, &e) : kind == "PED" ? spawnPed(key, p, deg, &e) : spawnObject(key, p, &e);
-    if (!ok) return print("the game refused it (ViceHook.log says why)", kErr);
+    if (!ok) return print(u8"游戏拒绝操作，原因见 ViceHook.log", kErr);
     uint64_t cells[2] = {e.a, e.b};
     addResult("e", cells, 2);
     print("$" + std::to_string(g_results.size()) + " = " + formatCells("e", cells, 2), kOk);
@@ -490,28 +490,28 @@ void spawn(const std::vector<std::string>& t) {
 
 void help() {
     for (const char* s : {
-             "NAME args...      call a native, e.g. SET_CLOCK_TIME 12 0 0  or  GET_ENTITY_COORDS me false",
-             "   args: numbers, true/false, \"text\" (its hash), me, veh, here (your position), x y z for a",
-             "   vector, $1 $2 ... (earlier results), &0 .. &7 (a zeroed buffer for natives that write through",
-             "   a pointer; shown after the call)",
+             u8"NAME 参数...      调用原生函数，例如 SET_CLOCK_TIME 12 0 0 或 GET_ENTITY_COORDS me false",
+             u8"   参数：数字、true/false、字符串哈希、me、veh、here（当前位置）、向量 x y z",
+             u8"   可用 $1 $2 引用历史结果，&0 到 &7 为供原生函数写入的清零缓冲区",
+             u8"   调用结束后显示指针输出的缓冲内容",
              "call 0xID cells...    any native id with raw cells (ints, 1.5f floats, \"text\", &0)",
              "peek ADDR|$n|&n [bytes]   memory as 64-bit words (a task object a native returned, a buffer)",
              "pin ADDR|$n           hold a task object strongly so it isn't reclaimed; unpin [N] lists/releases",
              "tasktypes [token]     this script program's task type ranges, or the record a token selects",
              "spawn object|vehicle|ped KEY  create one 3 m in front of you (KEY: a 64-bit model key or $n)",
-             "find TEXT             natives whose name contains TEXT",
-             "info NAME             a native's parameters, id, address and confidence",
-             "trace NAME|PREFIX*|0xID   log the game's own calls to it into ViceTrace.log",
-             "trace count [seconds] count calls to every native (default 10 s); trace: status; untrace: stop",
-             "reload                reload the plugins (also the Insert key)",
-             "# text                a note in ViceConsole.log      clear: empty this screen",
+             u8"find TEXT             查找名称包含 TEXT 的原生函数",
+             u8"info NAME             查看原生函数参数、ID、地址和可信度",
+             u8"trace NAME|PREFIX*|0xID   将游戏调用记录到 ViceTrace.log",
+             u8"trace count [秒数] 统计调用次数（默认10秒）；trace 查看状态；untrace 停止",
+             u8"reload                重新加载插件（默认也可按 Insert）",
+             u8"# 文字                记入 ViceConsole.log；clear 清空控制台",
          })
         print(s, kDim);
 }
 
 void callNative(uint64_t id, const char* name, const char* params, const char* ret,
                 const std::vector<std::string>& toks, size_t first) {
-    if (!nativeExists(id)) return print(std::string(name) + " is not in this game build", kErr);
+    if (!nativeExists(id)) return print(std::string(name) + u8" 不在当前游戏版本中", kErr);
     std::vector<uint64_t> cells;
     std::string err;
     if (!consoleArgs(params, toks, first, lookup, cells, err)) return print(err, kErr);
@@ -521,7 +521,7 @@ void callNative(uint64_t id, const char* name, const char* params, const char* r
     memcpy(r, nativeCall(), sizeof(r));
     if (int fault = nativeLastFault()) {
         char b[96];
-        snprintf(b, sizeof(b), "%s faulted (0x%08X): wrong arguments?", name, static_cast<unsigned>(fault));
+        snprintf(b, sizeof(b), u8"%s 发生异常（0x%08X），请检查参数", name, static_cast<unsigned>(fault));
         return print(b, kErr);
     }
     std::string out;
@@ -545,13 +545,13 @@ void callNative(uint64_t id, const char* name, const char* params, const char* r
 
 void run(const std::string& line) {
     print("> " + line, kDim);
-    if (line[0] == '#') return print("noted in ViceConsole.log", kDim);
+    if (line[0] == '#') return print(u8"已记录到 ViceConsole.log", kDim);
     std::vector<std::string> t = consoleTokens(line);
     if (t.empty()) return;
     std::string cmd = upper(t[0]);
     if (cmd == "HELP" || cmd == "?") return help();
     if (cmd == "CLEAR") return g_lines.clear();
-    if (cmd == "RELOAD") { requestReload(); return print("reloading the plugins", kOk); }
+    if (cmd == "RELOAD") { requestReload(); return print(u8"正在重新加载插件", kOk); }
     if (cmd == "UNTRACE") return print(traceStop(), kOk);
     if (cmd == "TRACE") {
         if (t.size() == 1) return print(traceStatus(), kOk);
@@ -564,21 +564,21 @@ void run(const std::string& line) {
         return;
     }
     if (cmd == "FIND") {
-        if (t.size() < 2) return print("find what?", kErr);
+        if (t.size() < 2) return print(u8"请输入 find 后要查找的内容", kErr);
         std::string w = upper(t[1]);
         size_t count, hits = 0;
         const NativeInfo* tab = nativeTable(&count);
         for (size_t i = 0; i < count; i++)
             if (strstr(tab[i].name, w.c_str()) && hits++ < 40) print(signature(&tab[i]));
-        return print(std::to_string(hits) + " found" + (hits > 40 ? " (40 shown)" : ""), kDim);
+        return print(std::to_string(hits) + u8" 个匹配" + (hits > 40 ? u8"（只显示前40个）" : ""), kDim);
     }
     if (cmd == "INFO") {
-        if (t.size() < 2) return print("info on which native?", kErr);
+        if (t.size() < 2) return print(u8"请在 info 后指定原生函数", kErr);
         const NativeInfo* n = nativeByName(upper(t[1]));
         uint64_t id = n ? n->id : 0;
-        if (!n && !parseInt(t[1], id)) return print("no native " + t[1], kErr);
+        if (!n && !parseInt(t[1], id)) return print(u8"找不到原生函数 " + t[1], kErr);
         if (!n) n = nativeInfo(id);
-        print(n ? signature(n) : "not in the NativeDB");
+        print(n ? signature(n) : u8"不在原生函数数据库中");
         char b[160];
         auto h = static_cast<uint8_t*>(nativeHandler(id));
         if (h && !nativeHooked(id))
@@ -586,7 +586,7 @@ void run(const std::string& line) {
                      static_cast<unsigned long long>(h - gameBase()));
         else
             snprintf(b, sizeof(b), "id 0x%016llX, %s", static_cast<unsigned long long>(id),
-                     h ? "ViceHook's tick hook is on it" : "not in this game build");
+                     h ? u8"此函数已挂接 ViceHook 每帧回调" : u8"当前游戏版本没有此函数");
         return print(b, kDim);
     }
     if (cmd == "PEEK") {  // memory behind a result: task objects, out-buffers
@@ -599,7 +599,7 @@ void run(const std::string& line) {
         if (t.size() > 2) parseInt(t[2], n);
         n = std::clamp<uint64_t>(n, 8, 512) & ~7ull;
         uint8_t buf[512];
-        if (!readMem(addr, buf, n)) return print("not readable", kErr);
+        if (!readMem(addr, buf, n)) return print(u8"目标内存不可读", kErr);
         for (uint64_t o = 0; o < n; o += 16) {
             char b[160];
             uint64_t q[2] = {};
@@ -623,7 +623,7 @@ void run(const std::string& line) {
         return callNative(id, name, params.c_str(), "c4", t, 2);
     }
     const NativeInfo* n = nativeByName(cmd);
-    if (!n) return print("no native or command " + t[0] + " (help lists the commands)", kErr);
+    if (!n) return print(u8"没有此原生函数或命令 " + t[0] + u8"（输入 help 查看命令）", kErr);
     callNative(n->id, n->name, n->params, n->ret, t, 1);
 }
 
@@ -635,8 +635,8 @@ constexpr float kH = 0.46f, kLine = 0.0215f, kTs = 0.0165f;
 void draw() {
     drawRect(0, 0, 1, kH, 0x0B0E14F0);
     drawRect(0, kH, 1, 0.003f, kAccent);
-    drawText("VICEHOOK CONSOLE", 0.01f, 0.008f, 0.016f, kAccent, 0);
-    drawText("help lists the commands   Tab completes   Up/Down history   PgUp/PgDn scroll   ` or Esc closes",
+    drawText(u8"VICEHOOK 中文控制台", 0.01f, 0.008f, 0.016f, kAccent, 0);
+    drawText(u8"help 查看命令  Tab 补全  上/下 历史  PgUp/PgDn 滚动  控制台键或Esc关闭",
              0.99f, 0.008f, 0.014f, kDim, 2);
     int rows = static_cast<int>((kH - 0.085f) / kLine);
     int last = static_cast<int>(g_lines.size()) - g_scroll;
@@ -708,7 +708,7 @@ void runFile() {
 }
 
 void consoleMain() {
-    print("ViceHook console: type help. Calls and results also go to ViceConsole.log.", kDim);
+    print(u8"ViceHook 中文控制台：输入 help 查看命令；调用结果也写入 mods/ViceConsole.log。", kDim);
     for (;;) {
         runFile();
         if (g_open) {

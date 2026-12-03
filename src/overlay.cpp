@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "core.h"
+#include "config_cn.h"
 #include "../sdk/inc/main.h"
 
 #pragma comment(lib, "d2d1.lib")
@@ -65,8 +66,10 @@ constexpr ULONGLONG kToastMs = 4500, kFadeMs = 400;
 
 std::wstring wide(const char* utf8) {
     int n = MultiByteToWideChar(CP_UTF8, 0, utf8, -1, nullptr, 0);
-    std::wstring s(n > 0 ? n - 1 : 0, L'\0');
-    if (n > 1) MultiByteToWideChar(CP_UTF8, 0, utf8, -1, s.data(), n);
+    if (n <= 1) return {};
+    std::wstring s(n, L'\0');
+    if (!MultiByteToWideChar(CP_UTF8, 0, utf8, -1, s.data(), n)) return {};
+    s.resize(n - 1);
     return s;
 }
 
@@ -153,8 +156,8 @@ void paint(ID2D1RenderTarget* rt, IDWriteFactory* dw, IWICImagingFactory* wic, c
         }
         IDWriteTextFormat* fmt = nullptr;
         float px = std::max(6.f, it.h * h);
-        if (FAILED(dw->CreateTextFormat(L"Segoe UI", nullptr, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_FONT_STYLE_NORMAL,
-                                        DWRITE_FONT_STRETCH_NORMAL, px, L"en-us", &fmt)))
+        if (FAILED(dw->CreateTextFormat(vicecn::font().c_str(), nullptr, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_FONT_STYLE_NORMAL,
+                                        DWRITE_FONT_STRETCH_NORMAL, px, L"zh-CN", &fmt)))
             continue;
         fmt->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
         fmt->SetTextAlignment(it.align == 1   ? DWRITE_TEXT_ALIGNMENT_CENTER

@@ -1,233 +1,53 @@
-# ViceHook: GTA VI script hook, .asi loader and trainer
+# ViceHook-CN / ViceHook 简体中文版
 
-![ViceHook: script hook and .asi loader for GTA VI story mode under VIctory, with a full cheat menu](assets/social-preview.png)
+基于 [0x000NULL/vicehook](https://github.com/0x000NULL/vicehook) 的中文分支。提供简体中文 ViceMenu 菜单、通知与常用控制台帮助，保留原生函数名称、命令、SDK 和 ABI。
 
-[![Release](https://img.shields.io/github/v/release/0x000NULL/vicehook?color=ff3e9a)](https://github.com/0x000NULL/vicehook/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/0x000NULL/vicehook/total?color=2ee6d6)](https://github.com/0x000NULL/vicehook/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-30363d)](LICENSE)
+## 安装到 Darner 便携启动器
 
-**[Download the latest release](https://github.com/0x000NULL/vicehook/releases/latest)** · drop two files into
-`%LOCALAPPDATA%\victory\mods` · press **F4** (or RB + d-pad right) in game.
+1. 在本仓库 **Actions → Build ViceHook-CN → Run workflow** 手动构建；成功后下载 **ViceHook-CN-Windows-x64** 构建产物，取出其中的 **ViceHook-CN.zip**。
+2. 将压缩包内容解压到 **darner.exe 所在目录**，不是游戏主程序目录，也不是 AppData。布局应为：
 
-Project page, changelog and a checksummed mirror of every release: **[projects.ethanaldrich.net/vicehook](https://projects.ethanaldrich.net/vicehook/)** · how the GTA VI script VM works: [NATIVES.txt](https://projects.ethanaldrich.net/vicehook/NATIVES.txt.html)
-
-A script hook, `.asi` plugin loader and trainer (mod menu) for GTA VI story mode running under
-[VIctory](https://github.com/trustno1-coder/VIctory-NVIDIA), in the spirit of
-Script Hook V for GTA V. Plugins register a script, loop with `WAIT`, and call the game's
-natives. **ViceMenu**, a full cheat menu, ships with it. For plugin authors and researchers, it also has
-an in-game native console, a tracer for the game's own native calls, and hot reload.
-
-Target: the Xbox Series build v1.0.2.1 (`game_scarlett_master.exe`, PE timestamp
-`1794606036`) under VIctory-NVIDIA. Offline story mode only; nothing here touches online play.
-
-## Install
-
-1. Run the game under VIctory-NVIDIA once, so `%LOCALAPPDATA%\victory` exists.
-2. Copy `ViceHook.dll` and `ViceMenu.asi` (and any other `.asi` plugins) into
-   `%LOCALAPPDATA%\victory\mods` (make the `mods` folder if it isn't there).
-   VIctory loads every DLL in that folder at start; ViceHook then loads the `.asi`
-   files beside it.
-3. Start the game as usual. Press **F4** in game.
-
-To uninstall, delete the two files. ViceHook writes `ViceHook.log` in the same folder:
-look there first if something doesn't work.
-
-## ViceMenu
-
-| Keyboard | Xbox pad | |
-|---|---|---|
-| F4 | RB + d-pad right | open / close |
-| Num 8 / Num 2 | d-pad up / down | move |
-| Num 4 / Num 6 | d-pad left / right | change a value |
-| Num 5 | A | select |
-| Num 0 | B | back |
-
-Keep NumLock on: with it off the numpad sends the arrow keys, which VIctory maps to the d-pad. While
-the menu is open, the pad's d-pad, A and B don't reach the game (the sticks still do). That works for
-Xbox pads, which VIctory reads through XInput, but not for PlayStation or other HID pads.
-
-- **Player**: god mode, heal (health and all six vitals), never wanted, clear or set the
-  wanted level, police ignore you, everyone ignores you, no ragdoll, invisible, unlimited
-  stamina, fast run with a speed choice, freeze, super jump, launch up, bring the other
-  protagonist to you.
-- **Weapons**: explosive bullets and one-shot kills (on the target you aim at), infinite ammo
-  (no reload), the game's own cheat weapon sets (basic, gunslinger, heavy, stealth).
-- **Vehicle**: repair and clean, indestructible, auto repair, engine power (up to x50), speed
-  boost, stop, jump, flip upright, fix tyres, open / close all doors, lock / unlock, lights,
-  engine on, seatbelt, invisible vehicle, explode.
-- **Teleport**: to the map waypoint (waits for the ground to load), into the nearest vehicle,
-  to the other protagonist, forward / up / down, three saved positions, no-clip (W/S along the
-  camera, Space/Ctrl up and down, Shift faster).
-- **Time**: hour ±1, presets, freeze clock, follow the PC clock, game speed (slow motion).
-- **Weather**: eleven weather types, keep the weather, back to normal, rain, wind speed.
-- **World**: traffic and pedestrian density, no random police / trains / boats, pedestrians
-  flee, gravity, clear the area, explosion ahead.
-- **Misc**: show position, speedometer, clear screen effects, next radio track, stop camera
-  shake, log position.
-
-Toggles are re-applied while on, because the game's own scripts set the same state back.
-All of it was tried in game on 2026-11-30, as were the console, tracer, hot reload and notifications below.
-Spawning was tried in game on 2026-12-01: objects and vehicles through `spawnObject`/`spawnVehicle` and the
-console, and peds with the same calls `spawnPed` makes, from a test plugin.
-
-Not possible yet: single-weapon give, money, vehicle colours.
-Objects, vehicles and peds can be spawned through the SDK (`spawnObject`, `spawnVehicle`, `spawnPed`) and
-the console's `spawn` command, but not from the menu yet. GTA VI creates entities through async natives that return a
-task object. How that was worked out is in [docs/SPAWNING.md](docs/SPAWNING.md).
-
-## Native console
-
-Press **`** (the key left of 1) in game. Type a native's name and its arguments; the result shows
-below, and every call and result also goes to `ViceConsole.log`. That leaves a record you can use to
-name the 4,700 natives that are still unnamed. While the console is open, keys don't reach the game
-or plugins.
-
-```
-SET_CLOCK_TIME 12 0 0
-GET_ENTITY_COORDS me false          -> $1 = (123.40, -456.70, 21.03)
-SET_ENTITY_COORDS me $1 false false false false -1.0
-GET_ENTITY_MODEL veh                -> $2 = 0x6B13B6B43F959856   (model keys are 64-bit)
-GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD here &0 &1
+```text
+Darner/
+  darner.exe
+  GTA_VI_Launcher.cmd
+  ViceHook.ini                 # 热键和字体配置，位于启动器 ./
+  mods/
+    ViceHook.dll               # Darner 加载此文件
+    ViceMenu.asi               # ViceHook 加载此插件
+    ViceHook-CN-build.json
 ```
 
-Arguments can be numbers, `true`/`false`, `"text"` (its hash), `me`, `veh` (your vehicle), `here` (your
-position), `x y z` for a vector, `$1 $2 ...` for earlier results, and `&0`…`&7` for zeroed buffers, which
-are shown after the call (for natives that write through a pointer). Tab completes a name, and the
-native's parameter types and confidence show as you type. Also: `find TEXT`, `info NAME`,
-`call 0xID cells...` (any id, raw cells), `peek ADDR|$n [bytes]`, `# note`, `help`.
-`spawn object|vehicle|ped KEY` creates one 3 m in front of you (`KEY` is a 64-bit model key, such as one from
-`GET_ENTITY_MODEL veh`). `tasktypes [token]`, `pin` and `unpin` are for the spawning research.
+3. 启动器设置进程级 `DARNER_HOME` 或 `VICEHOOK_HOME` 为启动器目录；无环境变量时从 DLL 的 mods 父目录推导配置位置。不会创建 AppData 配置。
+4. 进入世界后按 **F4**，或手柄 **RB＋方向右** 打开菜单。小键盘 **8/2** 选择、**4/6** 调整、**5** 确认、**0** 返回（开启 NumLock）；手柄方向键/A/B 同样可用。
+5. 默认控制台键为 **反引号（1左边）**，重新加载插件为 **Insert**。控制台输入 `help`；命令和原生函数名仍使用英文。
 
-For scripted tests, put console lines in `ViceConsole.run` beside `ViceHook.dll`: they run each time the
-file changes, even with the console closed, and `wait MS` pauses between them. The output goes to
-`ViceConsole.log`.
+## 配置
 
-## Native call tracer
+`ViceHook.ini` 在启动器根目录，使用 **UTF-16LE BOM**，兼容 Windows INI API 和中文路径。修改后完全退出并重启游戏。
 
-From the console:
+- `[Keys] Menu=115`：F4；`Console=192`：反引号；`Reload=45`：Insert。使用十进制 Windows 虚拟键码，范围1–254，建议三者不要重复。
+- `[Overlay] Font=Microsoft YaHei UI`：微软雅黑；可改为系统已安装的其他中文字体。
+- 所有修改器功能启动时仍默认关闭；**不会自动保存/恢复作弊开关**，避免读档后意外改变游戏状态。
+- 插件日志 `mods/ViceHook.log`、`mods/ViceConsole.log`、`mods/ViceTrace.log`，热重载临时副本使用进程 TEMP（便携启动器指定到 ./tmp）。
 
-- `trace NAME`, `trace PREFIX*` or `trace 0xID` logs the game scripts' own calls to those natives to
-  `ViceTrace.log`: each distinct call with its decoded arguments, its result and the calling script thread.
-  Calls from ViceHook and plugins are left out.
-- `trace count 10` counts calls to every native for 10 seconds. Doing something in game during the
-  count (opening a door, starting a car) shows which natives it uses.
-- `untrace` stops tracing.
+只用于离线故事模式。请先备份存档；实验性的原生函数和修改器可能造成游戏崩溃。关闭游戏后将 `ViceHook.dll` 改名为 `ViceHook.dll.disabled` 可停用整个模组。卸载时移除两个模组文件即可，配置可保留。
 
-This is the quickest way to work out what an unnamed native does.
+## 汉化与兼容范围
 
-## Hot reload
+- 134条菜单、选项和通知翻译；中文字体和 zh-CN DirectWrite 文本。
+- 常用控制台状态、帮助汉化；技术名、函数名、参数格式及部分研究诊断输出保留英文。
+- 同时识别 `darner-image-*.dll` 与旧版 `victory-image-*.dll`；只放进 mods 而不修复此检测，原版无法识别新版 Darner。
+- 修正 UTF-8 → UTF-16 转换的终止符缓冲长度；未修改游戏资产、游戏脚本或原生函数语义。
 
-**Insert** (or `reload` in the console) unloads every plugin and loads them again. Plugins load from
-copies in `%TEMP%\ViceHook`, so you can rebuild an `.asi` straight into the mods folder while the
-game runs, then press Insert. `GetModuleFileName` still gives a plugin its path in the mods folder.
-A plugin that starts its own threads must stop them in `DLL_PROCESS_DETACH`.
+## 自己 Fork 和云端构建
 
-## Writing plugins
+Fork 本仓库后打开 Actions 并启用工作流，再运行 **Build ViceHook-CN**。默认只产出可下载ZIP；勾选 publish 才创建 Release。
+构建使用 Windows x64 Release、静态 MSVC 运行库，执行控制台解析和热重载离线测试；不需要游戏文件，不上传任何游戏文件。
+ZIP内的 `ViceHook-CN-build.json` 标明此中文分支提交、上游仓库和基线提交。此分支不会在构建时悄悄重置到上游，更新上游请先合并并检查汉化差异。
 
-The SDK is `sdk/inc` plus `ViceHook.lib` (both in the release zip under `SDK/`).
+## English
 
-```cpp
-#include "natives.h"   // includes main.h, types.h, nativecaller.h
+A Simplified Chinese fork of ViceHook. Extract **ViceHook-CN.zip into the portable Darner launcher directory**. The DLL/ASI live in ./mods; ViceHook.ini lives beside darner.exe. UI text is localized, while native names, command syntax and SDK ABI remain unchanged. F4 opens the menu. Offline story mode only. Fork this repository and manually run **Build ViceHook-CN** in Actions; publishing a release is optional. Upstream MIT license and third-party notices are preserved.
 
-void scriptMain() {
-    for (;;) {
-        Ped me = PLAYER::PLAYER_PED_ID();
-        Vector3 p = ENTITY::GET_ENTITY_COORDS(me, FALSE);
-        char text[64];
-        snprintf(text, sizeof(text), "%.1f %.1f %.1f", p.x, p.y, p.z);
-        drawRect(0.40f, 0.01f, 0.20f, 0.03f, 0x101418E0);
-        drawText(text, 0.50f, 0.014f, 0.018f, 0xFFFFFFFF, 1);
-        WAIT(0);
-    }
-}
-
-BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
-    if (reason == DLL_PROCESS_ATTACH) scriptRegister(module, scriptMain);
-    if (reason == DLL_PROCESS_DETACH) scriptUnregister(module);
-    return TRUE;
-}
-```
-
-Build it as a DLL named `*.asi`, x64, linked against `ViceHook.lib`.
-
-| Export | |
-|---|---|
-| `scriptRegister(module, main)` / `scriptUnregister(module)` | a script's main runs as a fiber on the game's script update thread |
-| `scriptWait(ms)` / `WAIT(ms)` | give the frame back; resume after `ms` (0 = next frame) |
-| `nativeInit(id)`, `nativePush64(cell)`, `nativeCall()` | call a native by its 64-bit id; `natives.h` wraps all 6,829 |
-| `nativeExists(id)` | whether the id was found in the running game |
-| `keyboardHandlerRegister(h)` / `Unregister` | key transitions while the game has focus (Script Hook V's signature); Xbox pad buttons arrive as `VK_GAMEPAD_*` |
-| `blockGameInput(VH_BLOCK_KEYBOARD \| VH_BLOCK_PAD_NAV)` | keep keys, or the pad's d-pad, A and B, from the game this frame (call it every frame) |
-| `drawRect`, `drawText` | the 2D overlay: coordinates 0..1 of the window, colours `0xRRGGBBAA`; draw every frame |
-| `createTexture(path)`, `drawImage(id, x, y, w, h, opacity)` | PNG/JPEG/BMP images on the overlay; `h <= 0` keeps the aspect ratio |
-| `showNotification(text)` | a message in the corner for a few seconds |
-| `spawnObject(key, pos, &out)`, `spawnVehicle(key, pos, heading, &out)`, `spawnPed(key, pos, heading, &out)` | create an object, vehicle or ped from a 64-bit model key; waits a few frames, so call it from a script fiber |
-| `getGameVersion()`, `getHookVersion()`, `getGameBase()`, `logLine()` | |
-
-### How the GTA VI script VM differs from GTA V
-
-- Natives have no name hashes. Each native's handler carries its own 64-bit id, which it
-  writes out when called with a negative argument count. ViceHook reads those ids from the
-  game's code at start and binds natives by id, so no addresses are hard-coded: 6,820 of the
-  6,829 known ids bind on 1.0.2.1.
-- Arguments and results are 8-byte cells. An entity is a 16-byte reference (two cells, `Entity`
-  in `types.h`), not an int handle. A `Vector3` is two cells (x and y in one, z in the next).
-- Headings are radians. Model keys are 64-bit.
-- There is no global array; shared script state lives in module statics.
-- There are no script drawing natives (the UI is data-bound), hence ViceHook's own overlay: a
-  click-through layered window over the game, drawn with Direct2D. VIctory runs borderless, so
-  it shows; it is hidden while nothing is drawn.
-
-Names in `natives.h` come from the GTA VI NativeDB (see [NOTICE.md](NOTICE.md)). Each wrapper
-carries the entry's confidence: `verified-*` names are checked in game, `corroborated` ones
-match the code layout, `guide` names are unchecked. Argument meanings marked `Any` are unknown.
-
-## Building
-
-Visual Studio 2022 (MSVC, x64) and CMake 3.21+. MinHook is fetched at configure time.
-
-```
-cmake -S . -B build -G "Visual Studio 17 2022" -A x64
-cmake --build build --config Release
-cmake --install build --config Release --prefix dist
-```
-
-Offline tests, no game needed:
-
-- `build\Release\selftest.exe [path to game_scarlett_master.exe]` tests the console's argument parser and the
-  tracer's hook on a stand-in handler. Given the exe, it also checks the native scan against your dump (it
-  only maps the file; no game code runs).
-- `build\Release\reloadtest.exe build\Release\testplugin.asi` tests plugin loading from copies, the paths
-  plugins see, and hot reload.
-- `build\Release\overlaytest.exe <image> out.png` renders rectangles, text, images and notifications
-  through the overlay's paint code into a PNG.
-
-`python tools/gen_natives.py` regenerates `sdk/inc/natives.h` and `src/native_table.inc` from `data/`.
-
-A file named `ViceMenu.selftest` beside `ViceMenu.asi` makes the menu check itself once you're
-in the world: it reads and writes the clock and position back, heals, opens the menu for a
-minute and logs PASS/FAIL lines to `ViceHook.log`.
-
-## How it works
-
-1. VIctory loads `ViceHook.dll` from its `mods` folder before the game starts.
-2. ViceHook waits for VIctory to map the game (`victory-image-*.dll`, the largest one), then
-   scans its exception table for native handlers and reads each one's id.
-3. It detours the handler of `PLAYER_PED_ID`, which nearly every game script calls every frame
-   (about 100,000 call sites in 722 programs), and once per game frame (`GET_FRAME_COUNT`
-   changes) ticks the plugin scripts there: on the game's update path, with a game script thread
-   current. A tick polls the keyboard, switches to each script fiber whose wait is over, and
-   publishes the frame's draw list to the overlay. Ticks always happen inside the same game
-   script thread (the one calling on most frames, re-elected if it ends), because many ped and
-   entity flags are owned by the script thread that set them: one set under another thread
-   could not be cleared.
-4. It loads every `.asi` beside it (from copies in `%TEMP%\ViceHook`, for hot reload). Each one
-   registers its scripts from `DllMain`.
-
-Every native call is guarded: a fault is caught, logged once per native, and returns zeros.
-
-## Licence
-
-MIT for ViceHook's code ([LICENSE](LICENSE)). The native database and `natives.h` are CC BY
-4.0. See [NOTICE.md](NOTICE.md). Not affiliated with Rockstar Games, Take-Two, VIctory or
-Script Hook V.
+Original documentation: [README.upstream.md](README.upstream.md). Upstream revision: `cbc60af2ac621dd7adf8fbd06ede9f90908fb3d9`.

@@ -1,0 +1,75 @@
+name: Build ViceHook-CN
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish the ZIP as a GitHub Release / 发布压缩包'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure x64 Release
+        run: cmake -S . -B build -A x64 -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+      - name: Offline tests (no game files)
+        shell: pwsh
+        run: |
+          & .\build\Release\selftest.exe
+          if ($LASTEXITCODE -ne 0) { throw 'selftest failed' }
+          & .\build\Release\reloadtest.exe .\build\Release\testplugin.asi
+          if ($LASTEXITCODE -ne 0) { throw 'reloadtest failed' }
+      - name: Package portable files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force package\mods | Out-Null
+          Copy-Item build\Release\ViceHook.dll package\mods\
+          Copy-Item build\Release\ViceMenu.asi package\mods\
+          Copy-Item config\ViceHook.ini package\
+          Copy-Item README.md package\使用说明.md
+          Copy-Item LICENSE,NOTICE.md package\
+          $time = [DateTimeOffset]::UtcNow
+          $info = [ordered]@{
+            repository = $env:GITHUB_REPOSITORY
+            commit = $env:GITHUB_SHA
+            upstream = 'https://github.com/0x000NULL/vicehook'
+            upstream_commit = (Get-Content UPSTREAM_COMMIT -Raw).Trim()
+            built_at_utc = $time.ToString('o')
+            profile = 'Release-x64-static-crt'
+            language = 'zh-CN'
+            game_files_included = $false
+            sha256 = @{}
+          }
+          foreach ($name in @('ViceHook.dll','ViceMenu.asi')) {
+            $info.sha256[$name] = (Get-FileHash ('package\mods\'+$name) -Algorithm SHA256).Hash.ToLowerInvariant()
+          }
+          $info | ConvertTo-Json -Depth 6 | Set-Content package\mods\ViceHook-CN-build.json -Encoding utf8
+          Compress-Archive -Path package\* -DestinationPath ViceHook-CN.zip
+          '### ViceHook-CN x64 Release' >> $env:GITHUB_STEP_SUMMARY
+          ('Commit: ' + $env:GITHUB_SHA) >> $env:GITHUB_STEP_SUMMARY
+          ('Built UTC: ' + $time.ToString('o')) >> $env:GITHUB_STEP_SUMMARY
+          'Extract the ZIP beside darner.exe: binaries in ./mods, config in ./ViceHook.ini.' >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ViceHook-CN-Windows-x64
+          path: ViceHook-CN.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Optional Release
+        if: inputs.publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = 'cn-' + (Get-Date -Format yyyyMMdd-HHmmss) + '-' + $env:GITHUB_SHA.Substring(0,8)
+          $notes = 'Simplified Chinese portable build. Source: ' + $env:GITHUB_SHA + '; upstream: https://github.com/0x000NULL/vicehook @ ' + (Get-Content UPSTREAM_COMMIT -Raw).Trim() + '; built UTC: ' + [DateTimeOffset]::UtcNow.ToString('o') + '. Config: ./ViceHook.ini; binaries: ./mods. Offline story mode only.'
+          gh release create $tag ViceHook-CN.zip --title ('ViceHook-CN ' + $tag) --notes $notes --target $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Release failed' }
