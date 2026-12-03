@@ -27,6 +27,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'selftest failed' }
           & .\build\Release\reloadtest.exe .\build\Release\testplugin.asi
           if ($LASTEXITCODE -ne 0) { throw 'reloadtest failed' }
+          & .\build\Release\portabletest.exe "$PWD\build\便携配置测试"
+          if ($LASTEXITCODE -ne 0) { throw 'portable config test failed' }
       - name: Package portable files
         shell: pwsh
         run: |

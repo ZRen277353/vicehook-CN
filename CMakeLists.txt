@@ -65,3 +65,6 @@ set_target_properties(SpawnLab PROPERTIES SUFFIX ".asi")
 # Renders a sample draw list (rects, text, an image, notifications) to overlaytest.png
 add_executable(overlaytest tests/overlaytest.cpp)
 target_compile_options(overlaytest PRIVATE /EHa)
+
+# Chinese fork: portable INI paths and Unicode configuration, no title required.
+add_executable(portabletest tests/portabletest.cpp)

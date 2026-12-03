@@ -43,7 +43,7 @@ Darner/
 ## 自己 Fork 和云端构建
 
 Fork 本仓库后打开 Actions 并启用工作流，再运行 **Build ViceHook-CN**。默认只产出可下载ZIP；勾选 publish 才创建 Release。
-构建使用 Windows x64 Release、静态 MSVC 运行库，执行控制台解析和热重载离线测试；不需要游戏文件，不上传任何游戏文件。
+构建使用 Windows x64 Release、静态 MSVC 运行库，执行控制台解析、热重载、中文路径/字体/热键便携配置离线测试；不需要游戏文件，不上传任何游戏文件。
 ZIP内的 `ViceHook-CN-build.json` 标明此中文分支提交、上游仓库和基线提交。此分支不会在构建时悄悄重置到上游，更新上游请先合并并检查汉化差异。
 
 ## English
