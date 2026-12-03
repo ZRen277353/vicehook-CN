@@ -228,8 +228,8 @@ bool gameHasFocus() {
 }
 
 void pollKeyboard() {
-    static const int consoleKey = vicecn::key(L"Console", VK_OEM_3);
-    static const int reloadKey = vicecn::key(L"Reload", VK_INSERT);
+    static const int consoleVk = vicecn::key(L"Console", VK_OEM_3);
+    static const int reloadVk = vicecn::key(L"Reload", VK_INSERT);
     std::vector<KeyboardHandler> hs;
     {
         std::lock_guard<std::mutex> lock(g_kbLock);
@@ -252,8 +252,8 @@ void pollKeyboard() {
         if (down == (g_keyWas[vk] != 0)) continue;
         g_keyWas[vk] = down;
         // ViceHook's own keys: ` (left of 1) opens the console, Insert reloads the plugins.
-        if (down && vk == consoleKey) { consoleToggle(); continue; }
-        if (down && vk == reloadKey) { requestReload(); continue; }
+        if (down && vk == consoleVk) { consoleToggle(); continue; }
+        if (down && vk == reloadVk) { requestReload(); continue; }
         if (consoleOpen()) {
             if (down) consoleKey(vk);
             continue;
